@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>短剧产线控制台 · 无限画布</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='%23f5a524'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><i></i>短剧产线控制台</div>
+  <select id="project-select"></select>
+  <div class="seg" id="mode-switch" title="切换呈现方式（快捷键 V）">
+    <button data-mode="canvas" class="on">无限画布</button>
+    <button data-mode="web">Web 视图</button>
+  </div>
+  <button id="btn-tree" title="资源树：项目 → 剧集 → 分镜 / 素材库（快捷键 T）">资源树</button>
+  <div class="chips" id="stats"></div>
+  <div class="spacer"></div>
+  <div id="health" class="health"><i></i>检查中</div>
+  <button id="btn-refresh" title="重新读取项目数据">刷新</button>
+  <button id="btn-fit" title="缩放到刚好容纳全部镜头">适应画布</button>
+  <button id="btn-dub" class="dub-btn" title="配音：先用 Breeze-TTS-2 给每个角色建音色，再逐镜合成对白轨并合到成片上">配音<span class="sb-tag" id="dub-tag">0/0</span></button>
+  <button id="btn-storyboard" class="sb-btn" title="用分镜 skill（V3）把每集剧本重新拆成 5–10 秒分镜：先预演镜数，确认后才删除旧分镜">重新分镜<span class="sb-tag">5–10s</span></button>
+  <button id="btn-run-preview" class="cool" title="一键直出预览：补资产图 → 自动绑定 → 逐镜预览，已有的跳过；ComfyUI 掉线自动重启">一键预览</button>
+  <button id="btn-run-ff" class="cool" title="一键生成首帧：补资产图 → 自动绑定 → 给所有剧集所有镜头出分镜首帧图；已有的跳过，剧本改过才重跑">一键首帧</button>
+  <button id="btn-run-prod" class="warm" title="一键直出正式：补资产图 → 自动绑定 → 逐镜生产直出 → 自动质检 → 导出交付包；已有的跳过">一键正式</button>
+  <div class="more-wrap">
+    <button id="btn-more">更多动作 ▾</button>
+    <div id="more-menu" class="menu hidden">
+      <button data-more="approve-all">批准全部预览</button>
+      <button data-more="pacing">节奏体检</button>
+      <button data-more="promptlint" title="检查 H3 提示词的台词纯度、标签配对、台词覆盖与音场行">提示词体检</button>
+      <button data-more="retime" title="按 MiniMax H3 本机能力把长镜重算到 5–10 秒">重算镜长（H3）</button>
+      <button data-more="storyboard" title="用分镜 skill 把剧集剧本重新拆成 5–10 秒分镜（删除旧分镜）">重新分镜（skill）</button>
+      <button data-more="era-lock" title="时代/时空锁定：项目默认 + 按集覆盖（回忆集可单独锁）">时代 / 时空锁定</button>
+      <button data-more="lookdev" title="机位/打光预设：移植自 Toonflow 的多角度与重打光模板">造型 / 打光</button>
+      <button data-more="framecands">首帧候选</button>
+      <button data-more="native-audio">口播配置</button>
+      <button data-more="dub" title="角色音色库 + 整集配音 + 合轨">配音（Breeze-TTS-2）</button>
+      <button data-more="voices" title="只管理角色音色（不启动配音）">角色音色库</button>
+      <button data-more="review" title="逐镜通过 / 退回并写理由；正式档闸门按通过率判定">审片（通过 / 退回）</button>
+      <button data-more="review-batch">批量标通过（本集）</button>
+      <button data-more="firstframes">补齐缺首帧（本集）</button>
+      <button data-more="progress">整剧进度</button>
+      <button data-more="jobs">作业中心</button>
+      <button data-more="preencode">预编码整集（实验）</button>
+      <button data-more="batch">批量出片（实验）</button>
+    </div>
+  </div>
+  <button id="btn-export" class="primary">导出交付包</button>
+</div>
+
+<div class="viewport" id="viewport">
+  <div id="stage"></div>
+</div>
+
+<aside class="gdock" id="guide-dock" aria-live="polite"></aside>
+
+<main class="webview" id="webview"></main>
+
+<aside class="restree" id="restree">
+  <div class="rthead">
+    <b>资源树</b>
+    <span id="rt-sum" class="rtsum"></span>
+    <button id="btn-tree-close" title="收起（T）">×</button>
+  </div>
+  <div class="rtsearch">
+    <input id="rt-filter" placeholder="搜索 集 / 镜 / 人物 / 场景 / 道具" autocomplete="off">
+  </div>
+  <div class="rtbody" id="rt-body"></div>
+</aside>
+
+<aside class="sidepane" id="sidepane">
+  <div class="spthead">
+    <b>运行与队列</b>
+    <span id="sp-sum" class="spsum"></span>
+    <button id="btn-side-close" title="收起（R）">×</button>
+  </div>
+  <div class="spbody">
+    <aside class="runbar idle" id="runbar"></aside>
+  </div>
+</aside>
+
+<aside class="drawer" id="drawer">
+  <div class="dh">
+    <b id="d-title">镜头</b>
+    <span id="d-pill" class="pill grey"></span>
+    <div class="spacer" style="flex:1"></div>
+    <button id="btn-close-drawer">关闭</button>
+  </div>
+  <div class="tabs" id="d-tabs">
+    <button data-tab="prompt" class="on">提示词</button>
+    <button data-tab="spec">参数与模型</button>
+    <button data-tab="media">成片</button>
+    <button data-tab="log">任务历史</button>
+    <button data-tab="project">项目</button>
+    <button data-tab="asset" class="hidden">素材</button>
+  </div>
+  <div class="db" id="d-body"></div>
+  <div class="dhbtns">
+    <button id="btn-save-shot" class="primary">保存</button>
+    <button id="btn-preview-shot" class="cool">预览</button>
+    <button id="btn-render-shot" class="warm">生产直出</button>
+  </div>
+</aside>
+
+<div class="filmstrip" id="filmstrip"></div>
+
+<div class="zoom">
+  <button data-zoom="-">−</button>
+  <span id="zoom-label">100%</span>
+  <button data-zoom="+">+</button>
+</div>
+<div class="hint" id="hint">滚轮缩放 · 拖拽平移 · Ctrl+Z / Ctrl+Y 撤销重做视口 · 点卡片看详情 · 按 V 切到 Web 视图</div>
+<div class="sheet hidden" id="sheet">
+  <div class="sheet-box">
+    <div class="sheet-h">
+      <b id="sheet-title"></b>
+      <span class="sheet-sub" id="sheet-sub"></span>
+      <div class="spacer" style="flex:1"></div>
+      <button id="sheet-close">关闭</button>
+    </div>
+    <div class="sheet-b" id="sheet-body"></div>
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+<div id="hover-view" class="hover-view hidden"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

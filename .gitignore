@@ -1,0 +1,20 @@
+# 运行时数据（object_info 缓存、项目媒体、配音轨、数据库）
+sd_studio/data/
+/data/
+
+# 生成物与截图
+screenshots/
+成片_E01/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 临时 / 系统文件
+*.tmp
+*.log
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

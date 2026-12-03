@@ -1,0 +1,296 @@
+{
+ "prompt": {
+  "1": {
+   "class_type": "UNETLoader",
+   "inputs": {
+    "unet_name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+    "weight_dtype": "default"
+   },
+   "_meta": {
+    "title": "H3 Ref2VA UNet (pruned int8)"
+   }
+  },
+  "2": {
+   "class_type": "LoraLoaderModelOnly",
+   "inputs": {
+    "model": [
+     "1",
+     0
+    ],
+    "lora_name": "pika_h3_flex_ref2va_v1_bf16.safetensors",
+    "strength_model": 1.0
+   },
+   "_meta": {
+    "title": "4 步加速 LoRA"
+   }
+  },
+  "3": {
+   "class_type": "VAELoader",
+   "inputs": {
+    "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+   },
+   "_meta": {
+    "title": "Video VAE"
+   }
+  },
+  "4": {
+   "class_type": "VAELoader",
+   "inputs": {
+    "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+   },
+   "_meta": {
+    "title": "Audio VAE"
+   }
+  },
+  "5": {
+   "class_type": "KSamplerSelect",
+   "inputs": {
+    "sampler_name": "lcm"
+   },
+   "_meta": {
+    "title": "采样器 (res_multistep)"
+   }
+  },
+  "6": {
+   "class_type": "BasicScheduler",
+   "inputs": {
+    "model": [
+     "2",
+     0
+    ],
+    "scheduler": "simple",
+    "steps": 6,
+    "denoise": 1.0
+   },
+   "_meta": {
+    "title": "调度器 simple / 20 步（生产档）"
+   }
+  },
+  "7": {
+   "class_type": "RandomNoise",
+   "inputs": {
+    "noise_seed": 0
+   },
+   "_meta": {
+    "title": "随机噪声"
+   }
+  },
+  "8": {
+   "class_type": "H3LoadConditioningList",
+   "inputs": {
+    "shots": "E01_S01,E01_S02,E01_S03,E01_S04,E01_S05,E01_S06,E01_S07,E01_S08,E01_S09,E01_S10,E01_S11,E01_S12,E01_S13,E01_S14",
+    "cache_dir": ""
+   },
+   "_meta": {
+    "title": "加载全部镜头 .pt"
+   }
+  },
+  "9": {
+   "class_type": "H3ForLoopStart",
+   "inputs": {
+    "total": [
+     "8",
+     2
+    ]
+   },
+   "_meta": {
+    "title": "循环 8 镜"
+   }
+  },
+  "10": {
+   "class_type": "H3ConditioningIndex",
+   "inputs": {
+    "cond_list": [
+     "8",
+     0
+    ],
+    "index": [
+     "9",
+     1
+    ]
+   },
+   "_meta": {
+    "title": "取当前 conditioning"
+   }
+  },
+  "11": {
+   "class_type": "H3ShotNameByIndex",
+   "inputs": {
+    "shot_names": [
+     "8",
+     1
+    ],
+    "index": [
+     "9",
+     1
+    ],
+    "prefix": "短剧/生产"
+   },
+   "_meta": {
+    "title": "输出路径 短剧/生产"
+   }
+  },
+  "12": {
+   "class_type": "H3ReadConditioningMeta",
+   "inputs": {
+    "shot_names": [
+     "8",
+     1
+    ],
+    "index": [
+     "9",
+     1
+    ]
+   },
+   "_meta": {
+    "title": "读取 .pt 元数据"
+   }
+  },
+  "13": {
+   "class_type": "EmptyMiniMaxH3LatentAV",
+   "inputs": {
+    "width": [
+     "12",
+     1
+    ],
+    "height": [
+     "12",
+     2
+    ],
+    "length": [
+     "12",
+     3
+    ]
+   },
+   "_meta": {
+    "title": "空 AV Latent（由 .pt 元数据驱动）"
+   }
+  },
+  "14": {
+   "class_type": "BasicGuider",
+   "inputs": {
+    "model": [
+     "2",
+     0
+    ],
+    "conditioning": [
+     "10",
+     0
+    ]
+   },
+   "_meta": {
+    "title": "Basic Guider"
+   }
+  },
+  "15": {
+   "class_type": "SamplerCustomAdvanced",
+   "inputs": {
+    "noise": [
+     "7",
+     0
+    ],
+    "guider": [
+     "14",
+     0
+    ],
+    "sampler": [
+     "5",
+     0
+    ],
+    "sigmas": [
+     "6",
+     0
+    ],
+    "latent_image": [
+     "13",
+     0
+    ]
+   },
+   "_meta": {
+    "title": "采样器 (高级)"
+   }
+  },
+  "16": {
+   "class_type": "VAEDecode",
+   "inputs": {
+    "samples": [
+     "15",
+     0
+    ],
+    "vae": [
+     "3",
+     0
+    ]
+   },
+   "_meta": {
+    "title": "VAE 解码 (视频)"
+   }
+  },
+  "17": {
+   "class_type": "VAEDecodeAudio",
+   "inputs": {
+    "samples": [
+     "15",
+     0
+    ],
+    "vae": [
+     "4",
+     0
+    ]
+   },
+   "_meta": {
+    "title": "VAE 解码 (音频)"
+   }
+  },
+  "18": {
+   "class_type": "CreateVideo",
+   "inputs": {
+    "images": [
+     "16",
+     0
+    ],
+    "audio": [
+     "17",
+     0
+    ],
+    "fps": 24,
+    "bit_depth": 8
+   },
+   "_meta": {
+    "title": "合成视频"
+   }
+  },
+  "19": {
+   "class_type": "H3SaveVideo",
+   "inputs": {
+    "video": [
+     "18",
+     0
+    ],
+    "save_path": [
+     "11",
+     0
+    ]
+   },
+   "_meta": {
+    "title": "保存 mp4 短剧/生产"
+   }
+  },
+  "20": {
+   "class_type": "H3ForLoopEnd",
+   "inputs": {
+    "flow": [
+     "9",
+     0
+    ],
+    "initial_value1": [
+     "19",
+     0
+    ]
+   },
+   "_meta": {
+    "title": "For循环结束"
+   }
+  }
+ }
+}

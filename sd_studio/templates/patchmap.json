@@ -1,0 +1,72 @@
+{
+  "preview_pika6": {
+    "prompt": [
+      "8",
+      "value"
+    ],
+    "ref_a": [
+      "6",
+      "image"
+    ],
+    "ref_b": [
+      "7",
+      "image"
+    ],
+    "seconds": [
+      "10",
+      "value"
+    ],
+    "seed": [
+      "17",
+      "noise_seed"
+    ],
+    "output": [
+      "22",
+      "filename_prefix"
+    ],
+    "width": [
+      "11",
+      "value"
+    ],
+    "height": [
+      "12",
+      "value"
+    ]
+  },
+  "production_preencode": {
+    "ref_a": [
+      "7",
+      "image"
+    ],
+    "ref_b": [
+      "5",
+      "image"
+    ],
+    "ref_scene": [
+      "6",
+      "image"
+    ],
+    "shot_prompt": "102+5*i",
+    "shot_seconds": "100+5*i",
+    "shot_filename": "104+5*i",
+    "i_from": 0
+  },
+  "production_batch": {
+    "shots": [
+      "8",
+      "shots"
+    ],
+    "total": [
+      "9",
+      "total"
+    ],
+    "steps": [
+      "6",
+      "steps"
+    ],
+    "prefix": [
+      "11",
+      "prefix"
+    ]
+  }
+}

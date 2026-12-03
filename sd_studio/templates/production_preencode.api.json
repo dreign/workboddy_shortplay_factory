@@ -1,0 +1,1541 @@
+{
+  "prompt": {
+    "1": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+        "type": "minimax",
+        "device": "default"
+      },
+      "_meta": {
+        "title": "H3 CLIP (Qwen3VL 32B)"
+      }
+    },
+    "2": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+      },
+      "_meta": {
+        "title": "Video VAE"
+      }
+    },
+    "3": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+      },
+      "_meta": {
+        "title": "Audio VAE"
+      }
+    },
+    "4": {
+      "class_type": "ResolutionSelector",
+      "inputs": {
+        "aspect_ratio": "9:16 (Portrait Widescreen)",
+        "megapixels": 0.6,
+        "multiple": 32
+      },
+      "_meta": {
+        "title": "分辨率 9:16 0.6MP → 608x1056"
+      }
+    },
+    "5": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "短剧_顾北辰_定妆底图.png"
+      },
+      "_meta": {
+        "title": "参考图2 角色B（对手戏）"
+      }
+    },
+    "6": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "短剧_场景_法式餐厅.png"
+      },
+      "_meta": {
+        "title": "参考图3 场景A"
+      }
+    },
+    "7": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "短剧_苏念念_定妆底图.png"
+      },
+      "_meta": {
+        "title": "参考图1 角色A（贯穿全片）"
+      }
+    },
+    "100": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": 5.0
+      },
+      "_meta": {
+        "title": "E01_S01 时长"
+      }
+    },
+    "101": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "values.a": [
+          "100",
+          0
+        ],
+        "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      },
+      "_meta": {
+        "title": "Frame Count"
+      }
+    },
+    "102": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "现代都市写实真人短剧，9:16 竖屏，浅景深，电影级皮肤质感与细腻光影，统一主色为暖白、深灰与木色，机位以固定与缓推为主；人物身份以参考图为准：<Picture 1>苏念念，<Picture 2>顾北辰，<Picture 3>本场空间。午后自然光透过落地窗，桌面暖白，玻璃上有细水痕。全景——靠窗的方桌，两杯没动过的水，顾北辰把对折的婚姻协议压在菜单上，等她落座才松手。音场：室内安静，衣料摩擦与远处钟表声清晰可闻；配乐：无配乐。"
+      },
+      "_meta": {
+        "title": "E01_S01 提示词"
+      }
+    },
+    "103": {
+      "class_type": "MiniMaxH3ReferenceToVideo",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "vae": [
+          "2",
+          0
+        ],
+        "audio_vae": [
+          "3",
+          0
+        ],
+        "ref_images.ref_image_0": [
+          "7",
+          0
+        ],
+        "ref_images.ref_image_1": [
+          "5",
+          0
+        ],
+        "ref_images.ref_image_2": [
+          "6",
+          0
+        ],
+        "prompt": [
+          "102",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "length": [
+          "101",
+          1
+        ],
+        "ref_image_size": "match"
+      },
+      "_meta": {
+        "title": "E01_S01 编码 ref2va"
+      }
+    },
+    "104": {
+      "class_type": "H3SaveConditioning",
+      "inputs": {
+        "conditioning": [
+          "103",
+          0
+        ],
+        "duration": [
+          "100",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "filename": "E01_S01"
+      },
+      "_meta": {
+        "title": "E01_S01 存 conditioning"
+      }
+    },
+    "105": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": 5.0
+      },
+      "_meta": {
+        "title": "E01_S02 时长"
+      }
+    },
+    "106": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "values.a": [
+          "105",
+          0
+        ],
+        "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      },
+      "_meta": {
+        "title": "Frame Count"
+      }
+    },
+    "107": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "现代都市写实真人短剧，竖屏，电影级浅景深，自然手持轻微呼吸感。<Picture 1>苏念念，<Picture 2>顾北辰，<Picture 3>本场空间。午后自然光透过落地窗，桌面暖白，玻璃上有细水痕。\n\n中近景——从第一帧起苏念念就占据画面中央，取景从头顶到上胸，齐颈黑色短发、细眉、窄长脸完整可见，五官与<Picture 1>完全一致，背景是虚化的绿丝绒卡座与黄铜吊灯暖光。表演：她先向下看一眼，视线落在画面之外的桌面下方，然后缓缓抬起眼睛看向画面右上方，眼神从戒备转成平静审视，嘴唇闭合、不说话。画面内只出现她本人与虚化背景，不出现任何桌面物品、纸张、印刷品、标牌、屏幕、文字、数字、字幕或名条。机位固定，不推不摇，无对白、无人声，只留餐厅低环境声。"
+      },
+      "_meta": {
+        "title": "E01_S02 提示词"
+      }
+    },
+    "108": {
+      "class_type": "MiniMaxH3ReferenceToVideo",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "vae": [
+          "2",
+          0
+        ],
+        "audio_vae": [
+          "3",
+          0
+        ],
+        "ref_images.ref_image_0": [
+          "7",
+          0
+        ],
+        "ref_images.ref_image_1": [
+          "5",
+          0
+        ],
+        "ref_images.ref_image_2": [
+          "6",
+          0
+        ],
+        "prompt": [
+          "107",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "length": [
+          "106",
+          1
+        ],
+        "ref_image_size": "match"
+      },
+      "_meta": {
+        "title": "E01_S02 编码 ref2va"
+      }
+    },
+    "109": {
+      "class_type": "H3SaveConditioning",
+      "inputs": {
+        "conditioning": [
+          "108",
+          0
+        ],
+        "duration": [
+          "105",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "filename": "E01_S02"
+      },
+      "_meta": {
+        "title": "E01_S02 存 conditioning"
+      }
+    },
+    "110": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": 5.0
+      },
+      "_meta": {
+        "title": "E01_S03 时长"
+      }
+    },
+    "111": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "values.a": [
+          "110",
+          0
+        ],
+        "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      },
+      "_meta": {
+        "title": "Frame Count"
+      }
+    },
+    "112": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "现代都市写实真人短剧，9:16 竖屏，浅景深，电影级皮肤质感与细腻光影，统一主色为暖白、深灰与木色，机位以固定与缓推为主；人物身份以参考图为准：<Picture 1>苏念念，<Picture 2>顾北辰，<Picture 3>本场空间。午后自然光透过落地窗，桌面暖白，玻璃上有细水痕。近景——顾北辰从第一帧起就在画面内，坐于桌对面占画面右侧三分之二，低头用一只手把一杯拿铁沿桌面推过来，杯壁挂着一枚水滴，手部动作只做一次、不重复；推到位后抬眼看向画外的苏念念，开口说话，口型清楚；桌面只有两杯水和这一杯拿铁，画面内不出现任何可读文字与名条；机位固定，不摇不推。台词：<d>顾北辰：拿铁，按王阿姨说的点的。</d>。"
+      },
+      "_meta": {
+        "title": "E01_S03 提示词"
+      }
+    },
+    "113": {
+      "class_type": "MiniMaxH3ReferenceToVideo",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "vae": [
+          "2",
+          0
+        ],
+        "audio_vae": [
+          "3",
+          0
+        ],
+        "ref_images.ref_image_0": [
+          "7",
+          0
+        ],
+        "ref_images.ref_image_1": [
+          "5",
+          0
+        ],
+        "ref_images.ref_image_2": [
+          "6",
+          0
+        ],
+        "prompt": [
+          "112",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "length": [
+          "111",
+          1
+        ],
+        "ref_image_size": "match"
+      },
+      "_meta": {
+        "title": "E01_S03 编码 ref2va"
+      }
+    },
+    "114": {
+      "class_type": "H3SaveConditioning",
+      "inputs": {
+        "conditioning": [
+          "113",
+          0
+        ],
+        "duration": [
+          "110",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "filename": "E01_S03"
+      },
+      "_meta": {
+        "title": "E01_S03 存 conditioning"
+      }
+    },
+    "115": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": 5.0
+      },
+      "_meta": {
+        "title": "E01_S04 时长"
+      }
+    },
+    "116": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "values.a": [
+          "115",
+          0
+        ],
+        "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      },
+      "_meta": {
+        "title": "Frame Count"
+      }
+    },
+    "117": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "现代都市写实真人短剧，9:16 竖屏，浅景深，电影级皮肤质感与细腻光影，统一主色为暖白、深灰与木色，机位以固定与缓推为主；人物身份以参考图为准：<Picture 1>苏念念，<Picture 2>顾北辰，<Picture 3>本场空间。午后自然光透过落地窗，桌面暖白，玻璃上有细水痕。中景——他把协议推过半张桌面，指尖停在纸边。台词：<d>顾北辰：苏小姐，我三十二岁，顾氏集团 CEO。五年，期满离婚，房子车子随便用，每月三十万。</d>。音场：室内安静，衣料摩擦与远处钟表声清晰可闻；配乐：无配乐。"
+      },
+      "_meta": {
+        "title": "E01_S04 提示词"
+      }
+    },
+    "118": {
+      "class_type": "MiniMaxH3ReferenceToVideo",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "vae": [
+          "2",
+          0
+        ],
+        "audio_vae": [
+          "3",
+          0
+        ],
+        "ref_images.ref_image_0": [
+          "7",
+          0
+        ],
+        "ref_images.ref_image_1": [
+          "5",
+          0
+        ],
+        "ref_images.ref_image_2": [
+          "6",
+          0
+        ],
+        "prompt": [
+          "117",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "length": [
+          "116",
+          1
+        ],
+        "ref_image_size": "match"
+      },
+      "_meta": {
+        "title": "E01_S04 编码 ref2va"
+      }
+    },
+    "119": {
+      "class_type": "H3SaveConditioning",
+      "inputs": {
+        "conditioning": [
+          "118",
+          0
+        ],
+        "duration": [
+          "115",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "filename": "E01_S04"
+      },
+      "_meta": {
+        "title": "E01_S04 存 conditioning"
+      }
+    },
+    "120": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": 5.0
+      },
+      "_meta": {
+        "title": "E01_S05 时长"
+      }
+    },
+    "121": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "values.a": [
+          "120",
+          0
+        ],
+        "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      },
+      "_meta": {
+        "title": "Frame Count"
+      }
+    },
+    "122": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "现代都市写实真人短剧，9:16 竖屏，浅景深，电影级皮肤质感与细腻光影，统一主色为暖白、深灰与木色，机位以固定与缓推为主；人物身份以参考图为准：<Picture 1>苏念念，<Picture 2>顾北辰，<Picture 3>本场空间。午后自然光透过落地窗，桌面暖白，玻璃上有细水痕。近景——她手指压住协议边缘，没有翻开。台词：<d>苏念念：为什么是我。</d>。音场：室内安静，衣料摩擦与远处钟表声清晰可闻；配乐：无配乐。"
+      },
+      "_meta": {
+        "title": "E01_S05 提示词"
+      }
+    },
+    "123": {
+      "class_type": "MiniMaxH3ReferenceToVideo",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "vae": [
+          "2",
+          0
+        ],
+        "audio_vae": [
+          "3",
+          0
+        ],
+        "ref_images.ref_image_0": [
+          "7",
+          0
+        ],
+        "ref_images.ref_image_1": [
+          "5",
+          0
+        ],
+        "ref_images.ref_image_2": [
+          "6",
+          0
+        ],
+        "prompt": [
+          "122",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "length": [
+          "121",
+          1
+        ],
+        "ref_image_size": "match"
+      },
+      "_meta": {
+        "title": "E01_S05 编码 ref2va"
+      }
+    },
+    "124": {
+      "class_type": "H3SaveConditioning",
+      "inputs": {
+        "conditioning": [
+          "123",
+          0
+        ],
+        "duration": [
+          "120",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "filename": "E01_S05"
+      },
+      "_meta": {
+        "title": "E01_S05 存 conditioning"
+      }
+    },
+    "125": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": 5.0
+      },
+      "_meta": {
+        "title": "E01_S06 时长"
+      }
+    },
+    "126": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "values.a": [
+          "125",
+          0
+        ],
+        "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      },
+      "_meta": {
+        "title": "Frame Count"
+      }
+    },
+    "127": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "现代都市写实真人短剧，9:16 竖屏，浅景深，电影级皮肤质感与细腻光影，统一主色为暖白、深灰与木色，机位以固定与缓推为主；人物身份以参考图为准：<Picture 1>苏念念，<Picture 2>顾北辰，<Picture 3>本场空间。午后自然光透过落地窗，桌面暖白，玻璃上有细水痕。近景——顾北辰抬眼，视线平直。台词：<d>顾北辰：你进门先看菜单价格，再看我。别的女人先看表。</d>。音场：室内安静，衣料摩擦与远处钟表声清晰可闻；配乐：无配乐。"
+      },
+      "_meta": {
+        "title": "E01_S06 提示词"
+      }
+    },
+    "128": {
+      "class_type": "MiniMaxH3ReferenceToVideo",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "vae": [
+          "2",
+          0
+        ],
+        "audio_vae": [
+          "3",
+          0
+        ],
+        "ref_images.ref_image_0": [
+          "7",
+          0
+        ],
+        "ref_images.ref_image_1": [
+          "5",
+          0
+        ],
+        "ref_images.ref_image_2": [
+          "6",
+          0
+        ],
+        "prompt": [
+          "127",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "length": [
+          "126",
+          1
+        ],
+        "ref_image_size": "match"
+      },
+      "_meta": {
+        "title": "E01_S06 编码 ref2va"
+      }
+    },
+    "129": {
+      "class_type": "H3SaveConditioning",
+      "inputs": {
+        "conditioning": [
+          "128",
+          0
+        ],
+        "duration": [
+          "125",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "filename": "E01_S06"
+      },
+      "_meta": {
+        "title": "E01_S06 存 conditioning"
+      }
+    },
+    "130": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": 5.0
+      },
+      "_meta": {
+        "title": "E01_S07 时长"
+      }
+    },
+    "131": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "values.a": [
+          "130",
+          0
+        ],
+        "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      },
+      "_meta": {
+        "title": "Frame Count"
+      }
+    },
+    "132": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "现代都市写实真人短剧，9:16 竖屏，浅景深，电影级皮肤质感与细腻光影，统一主色为暖白、深灰与木色，机位以固定与缓推为主；人物身份以参考图为准：<Picture 1>苏念念，<Picture 2>顾北辰，<Picture 3>本场空间。午后自然光透过落地窗，桌面暖白，玻璃上有细水痕。特写——她笑了一下，从包里抽出一支笔，笔尖落在最后一页空白处。音场：室内安静，衣料摩擦与远处钟表声清晰可闻；配乐：无配乐。"
+      },
+      "_meta": {
+        "title": "E01_S07 提示词"
+      }
+    },
+    "133": {
+      "class_type": "MiniMaxH3ReferenceToVideo",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "vae": [
+          "2",
+          0
+        ],
+        "audio_vae": [
+          "3",
+          0
+        ],
+        "ref_images.ref_image_0": [
+          "7",
+          0
+        ],
+        "ref_images.ref_image_1": [
+          "5",
+          0
+        ],
+        "ref_images.ref_image_2": [
+          "6",
+          0
+        ],
+        "prompt": [
+          "132",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "length": [
+          "131",
+          1
+        ],
+        "ref_image_size": "match"
+      },
+      "_meta": {
+        "title": "E01_S07 编码 ref2va"
+      }
+    },
+    "134": {
+      "class_type": "H3SaveConditioning",
+      "inputs": {
+        "conditioning": [
+          "133",
+          0
+        ],
+        "duration": [
+          "130",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "filename": "E01_S07"
+      },
+      "_meta": {
+        "title": "E01_S07 存 conditioning"
+      }
+    },
+    "135": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": 5.0
+      },
+      "_meta": {
+        "title": "E01_S08 时长"
+      }
+    },
+    "136": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "values.a": [
+          "135",
+          0
+        ],
+        "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      },
+      "_meta": {
+        "title": "Frame Count"
+      }
+    },
+    "137": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "现代都市写实真人短剧，9:16 竖屏，浅景深，电影级皮肤质感与细腻光影，统一主色为暖白、深灰与木色，机位以固定与缓推为主；人物身份以参考图为准：<Picture 1>苏念念，<Picture 2>顾北辰，<Picture 3>本场空间。午后自然光透过落地窗，桌面暖白，玻璃上有细水痕。特写——三行字写完，笔帽扣回去。台词：<d>苏念念：第一，不许强迫我做任何事。第二，你喜欢上别人，随时解约。第三，五年后好聚好散。</d>。音场：室内安静，衣料摩擦与远处钟表声清晰可闻；配乐：无配乐。"
+      },
+      "_meta": {
+        "title": "E01_S08 提示词"
+      }
+    },
+    "138": {
+      "class_type": "MiniMaxH3ReferenceToVideo",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "vae": [
+          "2",
+          0
+        ],
+        "audio_vae": [
+          "3",
+          0
+        ],
+        "ref_images.ref_image_0": [
+          "7",
+          0
+        ],
+        "ref_images.ref_image_1": [
+          "5",
+          0
+        ],
+        "ref_images.ref_image_2": [
+          "6",
+          0
+        ],
+        "prompt": [
+          "137",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "length": [
+          "136",
+          1
+        ],
+        "ref_image_size": "match"
+      },
+      "_meta": {
+        "title": "E01_S08 编码 ref2va"
+      }
+    },
+    "139": {
+      "class_type": "H3SaveConditioning",
+      "inputs": {
+        "conditioning": [
+          "138",
+          0
+        ],
+        "duration": [
+          "135",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "filename": "E01_S08"
+      },
+      "_meta": {
+        "title": "E01_S08 存 conditioning"
+      }
+    },
+    "140": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": 5.0
+      },
+      "_meta": {
+        "title": "E01_S09 时长"
+      }
+    },
+    "141": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "values.a": [
+          "140",
+          0
+        ],
+        "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      },
+      "_meta": {
+        "title": "Frame Count"
+      }
+    },
+    "142": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "现代都市写实真人短剧，9:16 竖屏，浅景深，电影级皮肤质感与细腻光影，统一主色为暖白、深灰与木色，机位以固定与缓推为主；人物身份以参考图为准：<Picture 1>苏念念，<Picture 2>顾北辰，<Picture 3>本场空间。午后自然光透过落地窗，桌面暖白，玻璃上有细水痕。近景——她把笔递过去却没松手，两人隔着笔对视。台词：<d>顾北辰：可以。</d>。音场：室内安静，衣料摩擦与远处钟表声清晰可闻；配乐：无配乐。"
+      },
+      "_meta": {
+        "title": "E01_S09 提示词"
+      }
+    },
+    "143": {
+      "class_type": "MiniMaxH3ReferenceToVideo",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "vae": [
+          "2",
+          0
+        ],
+        "audio_vae": [
+          "3",
+          0
+        ],
+        "ref_images.ref_image_0": [
+          "7",
+          0
+        ],
+        "ref_images.ref_image_1": [
+          "5",
+          0
+        ],
+        "ref_images.ref_image_2": [
+          "6",
+          0
+        ],
+        "prompt": [
+          "142",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "length": [
+          "141",
+          1
+        ],
+        "ref_image_size": "match"
+      },
+      "_meta": {
+        "title": "E01_S09 编码 ref2va"
+      }
+    },
+    "144": {
+      "class_type": "H3SaveConditioning",
+      "inputs": {
+        "conditioning": [
+          "143",
+          0
+        ],
+        "duration": [
+          "140",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "filename": "E01_S09"
+      },
+      "_meta": {
+        "title": "E01_S09 存 conditioning"
+      }
+    },
+    "145": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": 5.0
+      },
+      "_meta": {
+        "title": "E01_S10 时长"
+      }
+    },
+    "146": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "values.a": [
+          "145",
+          0
+        ],
+        "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      },
+      "_meta": {
+        "title": "Frame Count"
+      }
+    },
+    "147": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "现代都市写实真人短剧，9:16 竖屏，浅景深，电影级皮肤质感与细腻光影，统一主色为暖白、深灰与木色，机位以固定与缓推为主；人物身份以参考图为准：<Picture 1>苏念念，<Picture 2>顾北辰，<Picture 3>本场空间。午后自然光透过落地窗，桌面暖白，玻璃上有细水痕。特写——他在三行字下面签名，一字没划。台词：<d>苏念念：你不改？ 顾北辰：我认。</d>。音场：室内安静，衣料摩擦与远处钟表声清晰可闻；配乐：无配乐。"
+      },
+      "_meta": {
+        "title": "E01_S10 提示词"
+      }
+    },
+    "148": {
+      "class_type": "MiniMaxH3ReferenceToVideo",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "vae": [
+          "2",
+          0
+        ],
+        "audio_vae": [
+          "3",
+          0
+        ],
+        "ref_images.ref_image_0": [
+          "7",
+          0
+        ],
+        "ref_images.ref_image_1": [
+          "5",
+          0
+        ],
+        "ref_images.ref_image_2": [
+          "6",
+          0
+        ],
+        "prompt": [
+          "147",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "length": [
+          "146",
+          1
+        ],
+        "ref_image_size": "match"
+      },
+      "_meta": {
+        "title": "E01_S10 编码 ref2va"
+      }
+    },
+    "149": {
+      "class_type": "H3SaveConditioning",
+      "inputs": {
+        "conditioning": [
+          "148",
+          0
+        ],
+        "duration": [
+          "145",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "filename": "E01_S10"
+      },
+      "_meta": {
+        "title": "E01_S10 存 conditioning"
+      }
+    },
+    "150": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": 5.0
+      },
+      "_meta": {
+        "title": "E01_S11 时长"
+      }
+    },
+    "151": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "values.a": [
+          "150",
+          0
+        ],
+        "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      },
+      "_meta": {
+        "title": "Frame Count"
+      }
+    },
+    "152": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "现代都市写实真人短剧，9:16 竖屏，浅景深，电影级皮肤质感与细腻光影，统一主色为暖白、深灰与木色，机位以固定与缓推为主；人物身份以参考图为准：<Picture 1>苏念念，<Picture 2>顾北辰，<Picture 3>本场空间。午后自然光透过落地窗，桌面暖白，玻璃上有细水痕。中景——他起身收协议，留半张名片在她手边。台词：<d>顾北辰：明早九点，民政局。</d>。音场：室内安静，衣料摩擦与远处钟表声清晰可闻；配乐：无配乐。"
+      },
+      "_meta": {
+        "title": "E01_S11 提示词"
+      }
+    },
+    "153": {
+      "class_type": "MiniMaxH3ReferenceToVideo",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "vae": [
+          "2",
+          0
+        ],
+        "audio_vae": [
+          "3",
+          0
+        ],
+        "ref_images.ref_image_0": [
+          "7",
+          0
+        ],
+        "ref_images.ref_image_1": [
+          "5",
+          0
+        ],
+        "ref_images.ref_image_2": [
+          "6",
+          0
+        ],
+        "prompt": [
+          "152",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "length": [
+          "151",
+          1
+        ],
+        "ref_image_size": "match"
+      },
+      "_meta": {
+        "title": "E01_S11 编码 ref2va"
+      }
+    },
+    "154": {
+      "class_type": "H3SaveConditioning",
+      "inputs": {
+        "conditioning": [
+          "153",
+          0
+        ],
+        "duration": [
+          "150",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "filename": "E01_S11"
+      },
+      "_meta": {
+        "title": "E01_S11 存 conditioning"
+      }
+    },
+    "155": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": 5.0
+      },
+      "_meta": {
+        "title": "E01_S12 时长"
+      }
+    },
+    "156": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "values.a": [
+          "155",
+          0
+        ],
+        "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      },
+      "_meta": {
+        "title": "Frame Count"
+      }
+    },
+    "157": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "现代都市写实真人短剧，9:16 竖屏，浅景深，电影级皮肤质感与细腻光影，统一主色为暖白、深灰与木色，机位以固定与缓推为主；人物身份以参考图为准：<Picture 1>苏念念，<Picture 2>顾北辰，<Picture 3>本场空间。午后自然光透过落地窗，桌面暖白，玻璃上有细水痕。特写——手机在桌面震起来，屏幕显示「妈」。音场：室内安静，衣料摩擦与远处钟表声清晰可闻；配乐：无配乐。"
+      },
+      "_meta": {
+        "title": "E01_S12 提示词"
+      }
+    },
+    "158": {
+      "class_type": "MiniMaxH3ReferenceToVideo",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "vae": [
+          "2",
+          0
+        ],
+        "audio_vae": [
+          "3",
+          0
+        ],
+        "ref_images.ref_image_0": [
+          "7",
+          0
+        ],
+        "ref_images.ref_image_1": [
+          "5",
+          0
+        ],
+        "ref_images.ref_image_2": [
+          "6",
+          0
+        ],
+        "prompt": [
+          "157",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "length": [
+          "156",
+          1
+        ],
+        "ref_image_size": "match"
+      },
+      "_meta": {
+        "title": "E01_S12 编码 ref2va"
+      }
+    },
+    "159": {
+      "class_type": "H3SaveConditioning",
+      "inputs": {
+        "conditioning": [
+          "158",
+          0
+        ],
+        "duration": [
+          "155",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "filename": "E01_S12"
+      },
+      "_meta": {
+        "title": "E01_S12 存 conditioning"
+      }
+    },
+    "160": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": 5.0
+      },
+      "_meta": {
+        "title": "E01_S13 时长"
+      }
+    },
+    "161": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "values.a": [
+          "160",
+          0
+        ],
+        "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      },
+      "_meta": {
+        "title": "Frame Count"
+      }
+    },
+    "162": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "现代都市写实真人短剧，9:16 竖屏，浅景深，电影级皮肤质感与细腻光影，统一主色为暖白、深灰与木色，机位以固定与缓推为主；人物身份以参考图为准：<Picture 1>苏念念，<Picture 2>顾北辰，<Picture 3>本场空间。午后自然光透过落地窗，桌面暖白，玻璃上有细水痕。近景——她接起，母亲的声音从听筒漏出来，邻桌都听得见。台词：<d>苏母：念念！人怎么样？有房有车没有？</d>。音场：室内安静，衣料摩擦与远处钟表声清晰可闻；配乐：无配乐。"
+      },
+      "_meta": {
+        "title": "E01_S13 提示词"
+      }
+    },
+    "163": {
+      "class_type": "MiniMaxH3ReferenceToVideo",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "vae": [
+          "2",
+          0
+        ],
+        "audio_vae": [
+          "3",
+          0
+        ],
+        "ref_images.ref_image_0": [
+          "7",
+          0
+        ],
+        "ref_images.ref_image_1": [
+          "5",
+          0
+        ],
+        "ref_images.ref_image_2": [
+          "6",
+          0
+        ],
+        "prompt": [
+          "162",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "length": [
+          "161",
+          1
+        ],
+        "ref_image_size": "match"
+      },
+      "_meta": {
+        "title": "E01_S13 编码 ref2va"
+      }
+    },
+    "164": {
+      "class_type": "H3SaveConditioning",
+      "inputs": {
+        "conditioning": [
+          "163",
+          0
+        ],
+        "duration": [
+          "160",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "filename": "E01_S13"
+      },
+      "_meta": {
+        "title": "E01_S13 存 conditioning"
+      }
+    },
+    "165": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": 5.0
+      },
+      "_meta": {
+        "title": "E01_S14 时长"
+      }
+    },
+    "166": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "values.a": [
+          "165",
+          0
+        ],
+        "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      },
+      "_meta": {
+        "title": "Frame Count"
+      }
+    },
+    "167": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "现代都市写实真人短剧，9:16 竖屏，浅景深，电影级皮肤质感与细腻光影，统一主色为暖白、深灰与木色，机位以固定与缓推为主；人物身份以参考图为准：<Picture 1>苏念念，<Picture 2>顾北辰，<Picture 3>本场空间。午后自然光透过落地窗，桌面暖白，玻璃上有细水痕。中景——她看着那半张名片，名片被风翻了个面。台词：<d>苏念念：妈，我明天结婚。</d>。音场：室内安静，衣料摩擦与远处钟表声清晰可闻；配乐：无配乐。"
+      },
+      "_meta": {
+        "title": "E01_S14 提示词"
+      }
+    },
+    "168": {
+      "class_type": "MiniMaxH3ReferenceToVideo",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "vae": [
+          "2",
+          0
+        ],
+        "audio_vae": [
+          "3",
+          0
+        ],
+        "ref_images.ref_image_0": [
+          "7",
+          0
+        ],
+        "ref_images.ref_image_1": [
+          "5",
+          0
+        ],
+        "ref_images.ref_image_2": [
+          "6",
+          0
+        ],
+        "prompt": [
+          "167",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "length": [
+          "166",
+          1
+        ],
+        "ref_image_size": "match"
+      },
+      "_meta": {
+        "title": "E01_S14 编码 ref2va"
+      }
+    },
+    "169": {
+      "class_type": "H3SaveConditioning",
+      "inputs": {
+        "conditioning": [
+          "168",
+          0
+        ],
+        "duration": [
+          "165",
+          0
+        ],
+        "width": [
+          "4",
+          0
+        ],
+        "height": [
+          "4",
+          1
+        ],
+        "filename": "E01_S14"
+      },
+      "_meta": {
+        "title": "E01_S14 存 conditioning"
+      }
+    }
+  }
+}
