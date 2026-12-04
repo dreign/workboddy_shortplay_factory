@@ -16,7 +16,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from core import compiler, config, db, specaudit, specfix  # noqa: E402
+from core import compiler, config, db, era_lock, specaudit, specfix  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="sdstudio_spec_")
 config.DB_PATH = os.path.join(TMP, "studio.db")
@@ -206,6 +206,52 @@ class TestPromptStruct(unittest.TestCase):
     def _issues(self, pid=None):
         r = specaudit.audit(pid or PID)
         return {x["id"]: x for x in r["rules"]}, r["counts"]
+
+
+class TestEraGuard(unittest.TestCase):
+    """J-17：1980 年代出现微信/手机这类物件，必须被拦下。
+    真实事故：项目2 首轮重分镜把「手机弹出婆婆微信消息」写进了 1980 年代剧里。
+    """
+
+    PID = "prj_era_test"
+
+    def setUp(self):
+        db.execute("INSERT OR REPLACE INTO projects(id,name) VALUES(?,?)", (self.PID, "年代测试"))
+        era_lock.save(self.PID, {
+            "era": "1980年代，中国农村",
+            "ban_zh": [],
+            "ban_audit": ["微信", "手机", "视频通话"],
+        })
+        db.execute("INSERT INTO shots(id,project_id,code,seconds,body,shot_size,camera,"
+                   "episode_no,scene) VALUES(?,?,?,?,?,?,?,?,?)",
+                   ("sh_era", self.PID, "E01_S01", 6,
+                    "清禾坐在床边，手机弹出婆婆微信消息", "MS", "固定机位", 1,
+                    "日｜内｜李家客厅"))
+
+    def tearDown(self):
+        db.execute("DELETE FROM shots WHERE project_id=?", (self.PID,))
+        db.execute("DELETE FROM projects WHERE id=?", (self.PID,))
+        era_lock.clear(self.PID)
+
+    def test_j17_flags_modern_device(self):
+        rules, counts = specaudit.audit(self.PID)["rules"], specaudit.audit(self.PID)["counts"]
+        rule = {x["id"]: x for x in rules}["J-17"]
+        self.assertEqual(rule["level"], "block")
+        self.assertEqual(rule["count"], 1)
+        self.assertEqual(rule["hits"][0]["code"], "E01_S01")
+        self.assertIn("微信", rule["hits"][0]["words"])
+        self.assertIn("手机", rule["hits"][0]["words"])
+
+    def test_ban_audit_not_injected_into_prompt(self):
+        """穿帮词表只做审计：写进提示词等于提醒模型去画它。"""
+        head = era_lock.prefix_zh(self.PID)
+        self.assertIn("1980年代", head)
+        self.assertNotIn("手机", head)
+        self.assertNotIn("微信", head)
+
+    def test_no_j17_without_era_lock(self):
+        era_lock.clear(self.PID)
+        self.assertNotIn("J-17", {x["id"]: x for x in specaudit.audit(self.PID)["rules"]})
 
 
 if __name__ == "__main__":

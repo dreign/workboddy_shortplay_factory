@@ -17,7 +17,7 @@ import os
 import re
 import time
 
-from . import binder, compiler, db, groupcast, media
+from . import binder, compiler, db, era_lock, groupcast, media
 
 # ---------------- 规则表（编号 -> 名称 / 规范出处 / 级别）----------------
 
@@ -47,6 +47,7 @@ RULES = {
     "J-14": ("音效字段为空", "05 §2.6", "warn"),
     "J-15": ("运镜缺失或写法不合规", "05 §2.4 / 03 G4-6/7", "warn"),
     "J-16": ("环绕写成结果词", "05 §2.1 反直觉规矩 2", "warn"),
+    "J-17": ("年代错置（禁用词命中）", "01 §8 时代锚 / 05 §6", "block"),
     # 编译层（项目级）
     "C-01": ("运镜未进入视频提示词", "02 §2 / 05 §2.4", "block"),
     "C-02": ("场景头未进入视频提示词", "02 §3 三级优先", "warn"),
@@ -261,6 +262,7 @@ def audit_shots(project_id, shots, assets, episodes):
     short, size_bad, over, spk_bad, fmt_bad = [], [], [], [], []
     bare, loc_mismatch, ghost_ref = [], [], []
     sfx_visual, sfx_empty, cam_bad, orbit = [], [], [], []
+    era_bad = []
 
     for s in shots:
         code = s.get("code")
@@ -269,6 +271,18 @@ def audit_shots(project_id, shots, assets, episodes):
         sfx = str(s.get("soundscape") or "")
         sec = float(s.get("seconds") or 0)
         text = body + " " + dlg
+
+        # J-17 年代错置：只在项目配了时代锁定（ban_zh/ban_audit）时生效。
+        # 微信/手机出现在 1980 年代不是"写法不美"，是成片直接废——观众一眼出戏。
+        if era_lock.load(project_id, s.get("episode_no")):
+            hitw, fields = [], []
+            for fname, fval in (("body", body), ("dialogue", dlg), ("soundscape", sfx)):
+                got = era_lock.audit_hits(project_id, fval, s.get("episode_no"))
+                if got:
+                    fields.append(fname)
+                    hitw.extend(w for w in got if w not in hitw)
+            if hitw:
+                era_bad.append({"code": code, "words": hitw, "fields": fields})
 
         # J-01 空描述
         if not body.strip():
@@ -400,6 +414,8 @@ def audit_shots(project_id, shots, assets, episodes):
             orbit, level="info")
     else:
         add("J-16", "shots", "环绕写成『环绕』，官方要求拆成 truck left + pan right", orbit)
+    add("J-17", "shots", "正文/台词/音效出现该时代不存在的物件或说法（项目已配时代锁定），"
+                          "成片一眼穿帮；改写成同时代表达，台词尽量只换载体不换意思", era_bad)
     return issues
 
 

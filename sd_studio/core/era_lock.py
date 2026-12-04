@@ -169,7 +169,7 @@ def _clean(data):
     for key in ("era", "era_en", "space", "space_en", "tone"):
         if key in data and not isinstance(data[key], str):
             raise ValueError("%s 必须是字符串" % key)
-    for key in ("must_zh", "ban_zh", "ban_en", "must_en", "ban_skip"):
+    for key in ("must_zh", "ban_zh", "ban_en", "must_en", "ban_skip", "ban_audit"):
         if key in data and (not isinstance(data[key], list)
                             or not all(isinstance(x, str) for x in data[key])):
             raise ValueError("%s 必须是字符串数组" % key)
@@ -233,7 +233,10 @@ def prefix_en(project_id, episode_no=None):
 
 
 def hits(project_id, text, episode_no=None):
-    """越界词：ban_skip 先剔掉再判——「老爷子」这类当代口语不能误伤。"""
+    """越界词：ban_skip 先剔掉再判——「老爷子」这类当代口语不能误伤。
+
+    只查 ban_zh（会进提示词的那份），历史行为不变。
+    """
     L = load(project_id, episode_no)
     if not L or not text:
         return []
@@ -242,6 +245,28 @@ def hits(project_id, text, episode_no=None):
         if w:
             body = body.replace(w, "")
     return [w for w in (L.get("ban_zh") or []) if w and w in body]
+
+
+def audit_hits(project_id, text, episode_no=None):
+    """年代穿帮审计专用：ban_zh + ban_audit 一起查。
+
+    为什么要分两份：`ban_zh` 会被拼进首帧/视频提示词（「严禁出现智能手机、微信……」），
+    把「微信」「手机」这类词写进提示词反而等于让 H3 去画它——禁止项对扩散模型几乎无效。
+    所以穿帮词表只用于**事后审计**（`ban_audit`），提示词里只保留器物层面的 ban_zh。
+    """
+    L = load(project_id, episode_no)
+    if not L or not text:
+        return []
+    body = text
+    for w in (L.get("ban_skip") or []):
+        if w:
+            body = body.replace(w, "")
+    words = list(L.get("ban_zh") or []) + list(L.get("ban_audit") or [])
+    out = []
+    for w in words:
+        if w and w in body and w not in out:
+            out.append(w)
+    return out
 
 
 def summary(project_id, episode_no=None):
