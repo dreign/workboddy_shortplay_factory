@@ -8,7 +8,7 @@ import threading
 import time
 
 from . import (assetimage, binder, comfy, comfy_launch, compiler, config, continuity,
-               db, firstframe, gate)
+               db, firstframe, gate, gpulock)
 
 _stop = threading.Event()
 _thread = None
@@ -652,7 +652,11 @@ def _loop():
                 time.sleep(1)
                 continue
             with BUSY:
-                _process(task)
+                # 跨进程 GPU 互斥：默认 SD_STUDIO_GPU_LOCK=0 时是空上下文，
+                # 单进程内仍有 BUSY 串行；开启后才防别的进程同时喂 ComfyUI。
+                with gpulock.hold("%s %s" % (task["kind"], task.get("shot_code") or ""),
+                                  log=lambda m: db.audit("gpu_wait", detail=m)):
+                    _process(task)
         except Exception as e:
             try:
                 db.audit("worker_error", detail=str(e)[:1000])

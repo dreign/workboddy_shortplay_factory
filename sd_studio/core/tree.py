@@ -12,8 +12,10 @@ from __future__ import annotations
 
 from . import config, db, media
 
-KIND_ORDER = ("character", "scene", "prop")
-KIND_NAME = {"character": "人物", "scene": "环境", "prop": "道具"}
+KIND_ORDER = ("character", "scene", "prop", "crowd")
+KIND_NAME = {"character": "人物", "scene": "环境", "prop": "道具", "crowd": "群演"}
+# 群演卡不占参考图槽、不出锚图，不能算「缺图素材」
+NO_IMAGE_KINDS = ("crowd",)
 ROLE_SLOT = {"char_a": "ref_a", "char_b": "ref_b", "scene": "ref_scene", "prop": "ref_scene"}
 SLOT_NAME = {"ref_a": "角色槽 A", "ref_b": "角色槽 B", "ref_scene": "场景/道具槽", "": "仅登记"}
 
@@ -25,11 +27,19 @@ def _assets_with_files(project_id):
     for a in assets:
         fn = (a.get("filename") or "").replace("\\", "/")
         full = media.resolve(fn) if fn else None
+        a["kind"] = a.get("kind") or "character"
+        a["kind_name"] = KIND_NAME.get(a["kind"], a["kind"])
+        # 群演卡是文字约束资产：没有图是正常的，标 exists=True 避免被
+        # 「补齐缺图」批量任务误排队去生成锚图。
+        if a["kind"] in NO_IMAGE_KINDS:
+            a["exists"] = True
+            a["no_image"] = True
+            a["url"] = a["thumb"] = None
+            a["summary"] = a.get("summary") or "文字约束，不占参考图槽"
+            continue
         a["exists"] = bool(full)
         a["url"] = ("/api/file?p=" + fn) if full else None
         a["thumb"] = ("/api/thumb?p=" + fn) if full else None
-        a["kind"] = a.get("kind") or "character"
-        a["kind_name"] = KIND_NAME.get(a["kind"], a["kind"])
         if full:
             info = media.probe(full)
             a["width"], a["height"] = info.get("width"), info.get("height")
@@ -70,7 +80,8 @@ def _lineage(project_id, assets, shots):
         a["bound"] = aid in used_assets
         a["active"] = bool(used)
         # 占位素材（只有名字没有图）用于剧本先行、定妆后补
-        a["placeholder"] = not (a.get("filename") or "").strip()
+        a["placeholder"] = (not (a.get("filename") or "").strip()
+                            and a["kind"] not in NO_IMAGE_KINDS)
     return assets
 
 

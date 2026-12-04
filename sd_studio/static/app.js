@@ -884,9 +884,9 @@ function webShotRow(shot) {
 }
 
 /* ---------------- 树状资源管理：项目 → 剧集 → 分镜 / 素材库 ---------------- */
-const KIND_NAME = { character: '人物', scene: '环境', prop: '道具' };
-const KIND_ICON = { character: '人', scene: '景', prop: '物' };
-const KIND_ORDER = ['character', 'scene', 'prop'];
+const KIND_NAME = { character: '人物', scene: '环境', prop: '道具', crowd: '群演' };
+const KIND_ICON = { character: '人', scene: '景', prop: '物', crowd: '众' };
+const KIND_ORDER = ['character', 'scene', 'prop', 'crowd'];
 const SLOT_NAME = { ref_a: '角色槽 A', ref_b: '角色槽 B', ref_scene: '场景/道具槽', '': '仅登记' };
 
 function toggleTree(force) {
@@ -1811,6 +1811,17 @@ function renderWeb() {
           <td><button class="qaall" data-shot="${esc(x.code)}">全通过</button>${fbtn}</td></tr>`;
       }).join('')}</tbody></table>`;
 
+  // 只读审计 + 群演卡：默认折叠，点「运行」才并发拉 4 个只读接口。
+  // 折叠态高度固定，且结果写进 #audit-body 内部滚动区，不会顶动上方分镜列表
+  // （用户明确要求过 Web 视图滚动条不要乱跳）。
+  const auditHtml = `<div class="wvsec-t">只读审计 · 引用 / 废帧 / 群演 / 裁切契约
+      <button id="audit-run" class="wsep-f" title="全部只读，不写库、不排队、不拦截出片">运行审计</button>
+      <span class="wvsec-note">告警不拦截 · 群演卡在这里建档</span></div>
+    <div class="auditbox">
+      <div id="audit-body"><div class="wempty" style="padding:14px">点「运行审计」查看引用校验、首帧废图、群演缺口与裁切契约建议</div></div>
+      <div id="gc-host"></div>
+    </div>`;
+
   const tasks = (S.data.tasks || []).slice(0, 12);
   const tasksHtml = `<div class="wvsec-t">最近任务 · ${tasks.length}</div>
     ${tasks.length ? `<table class="wtable"><thead><tr>
@@ -1862,6 +1873,7 @@ function renderWeb() {
       ${shotsHtml}
     </div>
     <div data-sec="qa">${qaHtml}</div>
+    <div data-sec="audit">${auditHtml}</div>
     <div data-sec="tasks">${tasksHtml}</div></div>`;
 
   // 制作向导卡片：插在标题与九段流程之间，是这一页最先看到的「该干什么」
@@ -1924,6 +1936,24 @@ function renderWeb() {
   });
   const autoBtn = box.querySelector('#qa-auto-run');
   if (autoBtn) autoBtn.addEventListener('click', (e) => { e.stopPropagation(); qaAutoRun(); });
+  const auditRun = box.querySelector('#audit-run');
+  if (auditRun) auditRun.addEventListener('click', (e) => { e.stopPropagation(); runAudit(); });
+  // 群演卡表单是异步挂进来的，用事件委托避免每次重绘都要重新绑定
+  const gcHost = box.querySelector('#gc-host');
+  if (gcHost) {
+    gcHost.addEventListener('click', (e) => {
+      const add = e.target.closest('#gc-add');
+      if (add) { e.stopPropagation(); gcAdd(); return; }
+      const del = e.target.closest('.gc-chip button[data-gc]');
+      if (del) { e.stopPropagation(); gcDel(del.dataset.gc); return; }
+      const mig = e.target.closest('#gc-migrate');
+      if (mig) { e.stopPropagation(); gcMigrate(); }
+    });
+    gcHost.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.closest('.gc-form')) { e.preventDefault(); gcAdd(); }
+    });
+  }
+  if (S.auditData) renderAudit(S.auditData);
   box.querySelectorAll('.qaframe').forEach((b) => {
     b.addEventListener('click', (e) => { e.stopPropagation(); qaShowFrames(b.dataset.shot); });
   });
@@ -4071,6 +4101,160 @@ async function saveShotThen(kind) {
 }
 
 /* ---------------- 启动 ---------------- */
+/* ---------------- 只读审计 + 群演卡（移植豆包第二轮）----------------
+   设计：默认折叠、点击才并发拉 4 个只读接口；结果缓存在 S.auditData，
+   renderWeb 重绘时同步回填，避免首屏高度变化把滚动条顶乱。
+   所有接口只读（除群演卡 CRUD），不排队、不改镜头、不进出包闸门。 */
+
+const AUDIT_MAX = 8;   // 每类最多列 8 条，全量在接口里
+
+function _audRows(items, fmt) {
+  if (!items || !items.length) return '<div class="row" style="color:var(--tx3)">未发现问题</div>';
+  return items.slice(0, AUDIT_MAX).map(fmt).join('')
+    + (items.length > AUDIT_MAX
+      ? `<div class="row" style="color:var(--tx3)">… 其余 ${items.length - AUDIT_MAX} 条见接口</div>` : '');
+}
+
+async function runAudit() {
+  const host = document.querySelector('#audit-body');
+  const btn = document.querySelector('#audit-run');
+  if (!host) return;
+  if (btn) { btn.disabled = true; btn.textContent = '运行中…'; }
+  host.innerHTML = '<div class="scload" style="padding:12px">正在跑只读审计…</div>';
+  const pid = encodeURIComponent(S.pid);
+  const call = (p) => api(`/api/projects/${pid}/${p}`).catch((e) => ({ error: e.message }));
+  try {
+    const [refs, frames, gc, crop] = await Promise.all([
+      call('refcheck'), call('badframe'), call('groupcast'), call('cropcontract'),
+    ]);
+    S.auditData = { refs, frames, gc, crop };
+    renderAudit(S.auditData);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '重新审计'; }
+  }
+}
+
+function renderAudit(d) {
+  if (!d) return;
+  const host = document.querySelector('#audit-body');
+  if (!host) return;
+  const { refs, frames, gc, crop } = d;
+  const card = (title, stats, rows) => `<div class="auditcard"><h5>${title}</h5>
+    <div class="audstat">${stats}</div><div class="audlist">${rows}</div></div>`;
+
+  const rc = (refs && refs.counts) || {};
+  const refRows = _audRows(
+    [].concat(
+      (refs.orphan_links || []).map((x) => ({ c: x.code, w: x.why })),
+      (refs.slot_drift || []).map((x) => ({ c: x.code + '/' + x.slot, w: x.suggest })),
+      (refs.missing_slots || []).map((x) => ({ c: x.code, w: x.suggest })),
+      (refs.crowd_gaps || []).map((x) => ({ c: x.word, w: x.suggest })),
+      (refs.bare_shots || []).map((x) => ({ c: x.code, w: x.why })),
+    ),
+    (x) => `<div class="row"><code>${esc(x.c)}</code> <span class="why">${esc(x.w || '')}</span></div>`);
+  const refCard = card('引用校验',
+    `<span>裸奔 <b style="color:#ff9a9a">${rc.bare_shots || 0}</b></span>
+     <span>槽漂移 <b>${rc.slot_drift || 0}</b></span>
+     <span>孤儿绑定 <b>${rc.orphan_links || 0}</b></span>
+     <span>群演缺口 <b>${rc.crowd_gaps || 0}</b></span>`,
+    refs && refs.error ? `<div class="row" style="color:#ff9a9a">${esc(refs.error)}</div>` : refRows);
+
+  const fc = (frames && frames.counts) || {};
+  const frameRows = _audRows(
+    (frames.rows || []).filter((x) => x.level !== 'ok'),
+    (x) => `<div class="row"><code>${esc(x.code)}</code> <span class="why">${esc((x.flags || []).join('/'))} · ${esc((x.why || []).join('；'))}</span></div>`);
+  const frameCard = card('首帧废图',
+    `<span>fail <b style="color:#ff9a9a">${fc.fail || 0}</b></span>
+     <span>suspect <b style="color:#ffc663">${fc.suspect || 0}</b></span>
+     <span>缺图 <b>${frames && frames.frames_missing || 0}</b></span>
+     <span>已出图 <b>${frames && frames.frames_found || 0}</b></span>
+     <span>几何 <b>${frames && frames.geometry_available ? '开' : '关'}</b></span>`,
+    frames && frames.error ? `<div class="row" style="color:#ff9a9a">${esc(frames.error)}</div>` : frameRows);
+
+  const cropRows = _audRows(
+    (crop.rows || []).filter((x) => x.contract),
+    (x) => `<div class="row"><code>${esc(x.code)}</code> <span class="why">${esc(x.contract)}</span></div>`);
+  const cropCard = card('裁切契约建议',
+    `<span>需补契约 <b style="color:#ffc663">${crop && crop.need_contract || 0}</b></span>
+     <span>共 <b>${crop && crop.shots || 0}</b> 镜</span>`,
+    crop && crop.error ? `<div class="row" style="color:#ff9a9a">${esc(crop.error)}</div>` : cropRows);
+
+  host.innerHTML = `<div class="auditgrid">${refCard}${frameCard}${cropCard}</div>`;
+  renderGc(gc);
+}
+
+function renderGc(gc) {
+  const host = document.querySelector('#gc-host');
+  if (!host) return;
+  S.gcData = gc || { cards: [], gaps: [] };
+  const cs = S.gcData.cards || [];
+  const gaps = S.gcData.gaps || [];
+  const chips = cs.length ? cs.map((c) => `<span class="gc-chip" title="${esc(
+      [c.look, c.face, c.count ? c.count + ' 人' : '', c.note].filter(Boolean).join(' · '))}">
+      <b>${esc(c.name)}</b>${c.aliases && c.aliases.length ? ' (' + esc(c.aliases.join('/')) + ')' : ''}
+      <button data-gc="${esc(c.name)}" title="删除这张群演卡">×</button></span>`).join('')
+    : '<span style="font-size:11px;color:var(--tx3)">还没有群演卡</span>';
+  const gapTip = gaps.length
+    ? `<div style="font-size:11px;color:var(--tx3);margin-top:6px">未建档的群演词：${esc(
+        gaps.slice(0, 6).map((g) => g.word + '(' + g.shots + '镜)').join('、'))}</div>` : '';
+  host.innerHTML = `<div class="wvsec-t" style="margin:14px 0 6px;font-size:10.5px">群演卡 · ${cs.length} 张
+      <button id="gc-migrate" class="wsep-f" title="把旧版 群演.json 导入资产库">导入旧卡</button></div>
+    <div class="gc-list">${chips}</div>${gapTip}
+    <div class="gc-form">
+      <input id="gc-name" placeholder="名字（如 守卒）" autocomplete="off">
+      <input id="gc-look" placeholder="服饰 / 身份" autocomplete="off">
+      <input id="gc-face" placeholder="面部处理" autocomplete="off">
+      <input id="gc-count" placeholder="人数" type="number" min="0" autocomplete="off">
+      <input id="gc-alias" placeholder="别名，逗号分隔" autocomplete="off">
+      <button id="gc-add" class="primary">建档 / 更新</button>
+    </div>
+    <div style="font-size:10.5px;color:var(--tx3);margin-top:6px">
+      群演卡是文字约束资产：不占参考图槽、不生成锚图，命中镜头时编进首帧提示词。</div>`;
+}
+
+function _gcForm() {
+  const v = (id) => (document.querySelector('#' + id) || {}).value || '';
+  return { name: v('gc-name').trim(), look: v('gc-look').trim(), face: v('gc-face').trim(),
+           count: v('gc-count').trim(), aliases: v('gc-alias').trim() };
+}
+
+async function _gcReload() {
+  const pid = encodeURIComponent(S.pid);
+  const gc = await api(`/api/projects/${pid}/groupcast`);
+  S.gcData = gc;
+  if (S.auditData) S.auditData.gc = gc;
+  renderGc(gc);
+}
+
+async function gcAdd() {
+  const f = _gcForm();
+  if (!f.name) { toast('先填群演名字', true); return; }
+  try {
+    await api(`/api/projects/${encodeURIComponent(S.pid)}/groupcast`, { method: 'POST', body: f });
+    toast('群演卡已保存：' + f.name);
+    const n = document.querySelector('#gc-name'); if (n) n.value = '';
+    await _gcReload();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function gcDel(name) {
+  try {
+    await api(`/api/projects/${encodeURIComponent(S.pid)}/groupcast/delete`,
+      { method: 'POST', body: { name } });
+    toast('已删除群演卡：' + name);
+    await _gcReload();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function gcMigrate() {
+  try {
+    const r = await api(`/api/projects/${encodeURIComponent(S.pid)}/groupcast/migrate`,
+      { method: 'POST', body: {} });
+    toast(r.imported ? `已导入 ${r.imported} 张旧群演卡` : '没有需要导入的旧卡');
+    await _gcReload();
+  } catch (e) { toast(e.message, true); }
+}
+
 (async function boot() {
   bindCanvas();
   bindUI();

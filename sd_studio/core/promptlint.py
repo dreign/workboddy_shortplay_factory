@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import re
 
-from . import compiler, db, native_audio, shotduration
+from . import compiler, cropcontract, db, native_audio, shotduration
 
 _TAG = re.compile(r"<d>(.*?)</d>", re.S)
 _CUT = re.compile(r"^CUT 1[（(]0-([\d.]+)s[）)]", re.M)
@@ -113,7 +113,11 @@ def audit_shot(project, shot, prompt=None, cps=None):
 
     status = "error" if any(i["level"] == "error" for i in issues) else (
         "warn" if issues else "ok")
-    return {"code": shot.get("code"), "status": status, "issues": issues}
+    # 裁切契约是「建议」而非缺陷：单独放 crop_hints，不进 issues，
+    # 保证既有 status 判定与 26 个回归测试一字不变。
+    hints = cropcontract.lint_lines(shot)
+    return {"code": shot.get("code"), "status": status, "issues": issues,
+            "crop_hints": hints, "crop_contract": cropcontract.contract(shot)}
 
 
 def audit_project(project_id, episode_no=None):

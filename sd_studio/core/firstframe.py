@@ -172,6 +172,16 @@ def prompt_text(project, shot, refs=None, tail_no=None):
         parts.append("构图干净，人物在中景、位置靠画面中部，主体清晰，不要字幕与贴纸")
     else:
         parts.append("构图干净，主体清晰，不要字幕与贴纸")
+    # 群演卡：不占参考图槽，只编译成一句文字约束。没建卡 / 没命中时
+    # 不追加任何字符，既有提示词一字不变。
+    try:
+        from . import groupcast
+        hit = [w for w in groupcast.names(project.get("id"))
+               if w and w in (_clean(shot.get("body")) + (shot.get("dialogue") or ""))]
+        for ln in groupcast.lines(project.get("id"), hit):
+            parts.append(ln)
+    except Exception:
+        pass
     return "。".join(p for p in parts if p) + "。"
 
 

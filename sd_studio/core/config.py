@@ -102,6 +102,12 @@ RUN_ITEM_RETRY = int(os.environ.get("SD_STUDIO_RUN_RETRY", "3"))
 RUN_MAX_RESTARTS = int(os.environ.get("SD_STUDIO_RUN_MAX_RESTARTS", "8"))
 RUN_QA_CHUNK = int(os.environ.get("SD_STUDIO_RUN_QA_CHUNK", "3"))
 
+# ---- 跨进程 GPU 互斥（移植豆包 gpu.lock）----
+# 默认关闭：单进程内 worker.BUSY 已串行，开启后主要防「另一个 studio 进程 /
+# 外部脚本同时喂 ComfyUI」抢显存。开启方式：SD_STUDIO_GPU_LOCK=1
+GPU_LOCK = os.environ.get("SD_STUDIO_GPU_LOCK", "0") == "1"
+GPU_LOCK_WAIT = int(os.environ.get("SD_STUDIO_GPU_LOCK_WAIT", "1800"))
+
 DEFAULT_STYLE = (
     "现代都市写实真人短剧，9:16 竖屏，浅景深，电影级皮肤质感与细腻光影，"
     "统一主色为暖白、深灰与木色，机位以固定与缓推为主"

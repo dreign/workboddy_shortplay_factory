@@ -12,10 +12,11 @@ import os
 import re
 
 from . import (  # noqa: E402
-    assetimage, autocheck, binder, comfy, comfy_launch, compiler, config, db,
-    continuity, dub, era_lock, exporter, firstframe, gate, guide, lookdev, media,
-    native_audio, pacing, promptlint, qa, queueview, review, scriptcheck,
-    shotduration, storyboard, supervisor, tree, tts, voice, worker,
+    assetimage, autocheck, badframe, binder, comfy, comfy_launch, compiler, config,
+    cropcontract, db, continuity, dub, era_lock, exporter, firstframe, gate, gpulock,
+    groupcast, guide, lookdev, media, native_audio, pacing, promptlint, qa, queueview,
+    refcheck, review, scriptcheck, shotduration, storyboard, supervisor, tree, tts,
+    voice, worker,
 )
 
 
@@ -116,6 +117,7 @@ class RouteMixin:
             h["worker_alive"] = bool(
                 worker._thread and worker._thread.is_alive()
             )
+            h["gpu_lock"] = gpulock.status()
             # 一键直出：看护线程与 ComfyUI 重启状态
             try:
                 act = supervisor.active(q.get("project_id") or "")
@@ -283,6 +285,36 @@ class RouteMixin:
                                     "shots": continuity.plans(
                                         db.one("SELECT * FROM projects WHERE id=?", (pid,)),
                                         shots, cfg)})
+        # ---- 只读审计分册（移植豆包第二轮）：全部不写库、不排队、不拦截 ----
+        # 注意：必须排在通用 /api/projects/<id> 分支之前，否则会被它吞掉。
+        if path.startswith("/api/projects/") and path.endswith("/refcheck"):
+            pid = path.strip("/").split("/")[2]
+            try:
+                return self._json(200, refcheck.audit(pid))
+            except ValueError as e:
+                return self._err(404, e)
+        if path.startswith("/api/projects/") and path.endswith("/badframe"):
+            pid = path.strip("/").split("/")[2]
+            ep = q.get("episode_no") or None
+            geo = str(q.get("geometry") or "") in ("1", "true", "yes")
+            try:
+                return self._json(200, badframe.audit(pid, int(ep) if ep else None,
+                                                      geometry=geo))
+            except ValueError as e:
+                return self._err(404, e)
+        if path.startswith("/api/projects/") and path.endswith("/groupcast"):
+            pid = path.strip("/").split("/")[2]
+            if not db.one("SELECT id FROM projects WHERE id=?", (pid,)):
+                return self._err(404, "项目不存在")
+            return self._json(200, groupcast.audit(pid))
+        if path.startswith("/api/projects/") and path.endswith("/cropcontract"):
+            pid = path.strip("/").split("/")[2]
+            try:
+                return self._json(200, cropcontract.audit(pid))
+            except ValueError as e:
+                return self._err(404, e)
+        if path == "/api/gpu/lock":
+            return self._json(200, gpulock.status())
         if path.startswith("/api/projects/"):
             pid = path.rsplit("/", 1)[-1]
             p = db.one("SELECT * FROM projects WHERE id=?", (pid,))
@@ -399,6 +431,36 @@ class RouteMixin:
         })
 
     def _post(self, path, q, body):
+        # 群演卡（资产化）：新建/更新/删除/迁移旧 JSON。
+        # 单独走这里，不走 /api/assets 通用写入——群演不占参考图槽、
+        # 没有 filename/sha256，不能被当成普通素材去生成锚图。
+        if path.startswith("/api/projects/") and "/groupcast/" in path \
+                and path.endswith("/delete"):
+            pid, name = path.strip("/").split("/")[2], body.get("name") or q.get("name")
+            ok = groupcast.delete(pid, name)
+            db.audit("groupcast_delete", pid, detail=name)
+            return self._json(200, {"ok": True, "removed": bool(ok),
+                                    "cards": groupcast.cards(pid)})
+        if path.startswith("/api/projects/") and path.endswith("/groupcast/migrate"):
+            pid = path.strip("/").split("/")[2]
+            n = groupcast.migrate(pid)
+            db.audit("groupcast_migrate", pid, detail={"imported": n})
+            return self._json(200, {"ok": True, "imported": n,
+                                    "cards": groupcast.cards(pid)})
+        if path.startswith("/api/projects/") and path.endswith("/groupcast"):
+            pid, name = path.strip("/").split("/")[2], body.get("name")
+            if not db.one("SELECT id FROM projects WHERE id=?", (pid,)):
+                return self._err(404, "项目不存在")
+            try:
+                c = groupcast.upsert(pid, name, **{k: v for k, v in body.items() if k != "name"})
+            except ValueError as e:
+                return self._err(400, e)
+            db.audit("groupcast_upsert", pid, detail=name)
+            return self._json(200, {"ok": True, "card": c,
+                                    "cards": groupcast.cards(pid)})
+        if path == "/api/gpu/lock/release":
+            return self._json(200, {"ok": True, "removed": gpulock.force_release(),
+                                    **gpulock.status()})
         if path == "/api/projects":
             pid = db.new_id("prj")
             ts = db.now()
@@ -695,7 +757,11 @@ class RouteMixin:
             project = db.one("SELECT * FROM projects WHERE id=?", (pid,))
             if not project:
                 return self._err(404, "项目不存在")
-            sql, args = "SELECT * FROM assets WHERE project_id=?", [pid]
+            # 群演卡是文字约束资产，不生成锚图；显式指定 kind=crowd 时直接返回空
+            if body.get("kind") == "crowd":
+                return self._json(200, {"ok": True, "queued": [], "skipped": [],
+                                        "failed": [], "note": "群演卡不生成锚图"})
+            sql, args = "SELECT * FROM assets WHERE project_id=? AND kind<>'crowd'", [pid]
             if body.get("kind"):
                 sql += " AND kind=?"
                 args.append(body["kind"])
@@ -796,6 +862,8 @@ class RouteMixin:
             asset = db.one("SELECT * FROM assets WHERE id=?", (aid,))
             if not asset:
                 return self._err(404, "素材不存在")
+            if asset.get("kind") == "crowd":
+                return self._err(409, "群演卡是文字约束资产，不生成锚图")
             t = worker.enqueue(asset["project_id"], "asset",
                                asset.get("code") or asset["id"], body.get("seed"),
                                layout=body.get("layout"))
