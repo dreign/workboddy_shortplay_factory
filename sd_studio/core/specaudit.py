@@ -73,6 +73,9 @@ ADDRESS_WORDS = ("二叔", "二婶", "大伯", "大叔", "大爷", "大娘", "�
                  "爸", "妈", "婆婆", "公公", "老支书", "支书", "老师", "先生",
                  "同志", "主任", "村长")
 
+# 引号里是引述（听见"二叔"），判称呼规则前先剔除，否则会把转述当成对某人的称呼
+QUOTED_RE = re.compile(r"“[^”]*”|\"[^\"]*\"|「[^」]*」|『[^』]*』")
+
 # 音效字段里不该出现的画面词
 VISUAL_WORDS = ("特写", "镜头", "画面", "推近", "拉远", "摇镜", "俯拍", "仰拍",
                 "全景", "近景", "中景", "转场", "闪回", "眼神", "表情")
@@ -227,6 +230,8 @@ def audit_assets(project_id, shots, assets):
                              % (re.escape(w), re.escape(name), re.escape(name), re.escape(w)))
             for s in shots:
                 t = str(s.get("body") or "") + " " + str(s.get("dialogue") or "")
+                # 引号里是转述别人的话（听见"二叔""老家"），不是对这个角色的称呼
+                t = QUOTED_RE.sub("", t)
                 if pat.search(t) and not any(g["name"] == name and g["missing"] == w
                                              for g in gap):
                     gap.append({"name": name, "missing": w, "code": s.get("code")})
@@ -311,12 +316,14 @@ def audit_shots(project_id, shots, assets, episodes):
         if body.strip() and _chars(body) < FILL_MIN and not has_size:
             short.append({"code": code, "chars": _chars(body), "body": body[:30]})
 
-        # J-06 景别矛盾
+        # J-06 景别矛盾：按最长匹配取词。「中近景」含子串「近景」，若按字典序先命中
+        # 短词会把 MCU 误判成 close 档；规则本该看正文里最具体的那个景别词。
         code_size = SIZE_CODE.get(str(s.get("shot_size") or "").upper(), "")
-        for w, tier in SIZE_WORDS.items():
-            if w in body and code_size and tier != code_size:
-                size_bad.append({"code": code, "shot_size": s.get("shot_size"),
-                                 "word": w, "chars": _chars(body)})
+        for w in sorted(SIZE_WORDS, key=len, reverse=True):
+            if w in body:
+                if code_size and SIZE_WORDS[w] != code_size:
+                    size_bad.append({"code": code, "shot_size": s.get("shot_size"),
+                                     "word": w, "chars": _chars(body)})
                 break
 
         # J-07 台词容量

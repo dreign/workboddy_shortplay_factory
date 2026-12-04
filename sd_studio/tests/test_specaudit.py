@@ -109,6 +109,43 @@ class TestShotRules(unittest.TestCase):
         rules, _ = self._issues()
         self.assertIn("J-02", rules)
 
+    def test_j06_mcu_word_not_mismatched(self):
+        """「中近景」含子串「近景」，MCU 镜不该因此被判景别矛盾。"""
+        self._seed([_shot("E01_S01", shot_size="MCU",
+                          body="中近景，李家客厅沙发前，暖黄灯从侧面落下，张桂兰叉腰开口")])
+        rules, _ = self._issues()
+        self.assertNotIn("J-06", rules)
+
+    def test_j06_real_mismatch_still_flagged(self):
+        """字段 MS、正文写「全景」，仍要报。"""
+        self._seed([_shot("E01_S01", shot_size="MS",
+                          body="全景，李家客厅沙发前，暖黄灯从侧面落下，张桂兰叉腰开口")])
+        rules, _ = self._issues()
+        self.assertIn("J-06", rules)
+        self.assertEqual(rules["J-06"]["count"], 1)
+
+    def test_j05_template_passes(self):
+        """按模板补足「景别+空间锚+光位」后不再报 J-05。"""
+        self._seed([_shot("E01_S01", body="中近景，李家客厅沙发前，暖黄灯从侧面落下，张桂兰叉腰开口")])
+        rules, _ = self._issues()
+        self.assertNotIn("J-05", rules)
+
+    def test_m06_ignores_quoted_address(self):
+        """引号里转述的「二叔」不是对张桂兰的称呼，不该要求登记别名。"""
+        self._seed([_shot("E01_S01", body='中景，李家客厅沙发旁，张桂兰听见"二叔""老家"，嗤笑一声')],
+                   [{"project_id": PID, "kind": "character", "name": "张桂兰",
+                     "filename": "C01.png"}])
+        rules, _ = self._issues()
+        self.assertNotIn("M-06", rules)
+
+    def test_m06_unquoted_address_still_flagged(self):
+        """正文直呼「二叔魏二根」而 alias 没登记，仍要报。"""
+        self._seed([_shot("E01_S01", body="中景，老宅院子里，二叔魏二根叉腰站在门槛前")],
+                   [{"project_id": PID, "kind": "character", "name": "魏二根",
+                     "filename": "C02.png"}])
+        rules, _ = self._issues()
+        self.assertIn("M-06", rules)
+
     def test_dialogue_over_capacity_detected(self):
         long_line = "张桂兰：" + "你" * 60
         self._seed([_shot("E01_S01", dialogue=long_line, seconds=5.0)])
