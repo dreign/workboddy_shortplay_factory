@@ -118,6 +118,8 @@ for _d in (DATA, EXPORTS, COMFY_LOG_DIR):
 
 # 视频提示词结构层：把 shot_size / scene（地点·内外·时段）/ camera 编进 H3 提示词。
 # 规范 V1.3.1（02 §1/§2、05 §2.4）要求景别在开头、运镜写成句子、地点可解析；
-# 本系统旧模板只编 body+dialogue+soundscape，三项全缺。默认关闭以保护既有产物，
-# 开启后新渲染才会带上结构层：SD_STUDIO_PROMPT_STRUCT=1
-PROMPT_STRUCT = os.environ.get("SD_STUDIO_PROMPT_STRUCT", "0") == "1"
+# 本系统旧模板只编 body+dialogue+soundscape，三项全缺 —— 单镜无运镜时 H3 有概率
+# 自己补切点，出来"一条镜两个画面"。按校对报告结论（影响出片质量最大的一项）
+# 默认开启；确需退回旧行为（比对历史产物、平移旧 hash）用 SD_STUDIO_PROMPT_STRUCT=0。
+# 注意：开启后 content_hash 变化，未锁定镜头会被判「内容已改」，属预期。
+PROMPT_STRUCT = os.environ.get("SD_STUDIO_PROMPT_STRUCT", "1") == "1"

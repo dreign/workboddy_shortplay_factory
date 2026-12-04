@@ -58,7 +58,12 @@ MOTION_ZH = {
 
 
 def structure_line(shot):
-    """景别 + 地点 + 运镜：编成一句可被模型直接执行的结构说明。"""
+    """景别 + 地点 + 运镜：编成一句可被模型直接执行的结构说明。
+
+    三项全空时返回空串——旧项目/测试样本的 shot 常常只有 body+dialogue，
+    此时不该往提示词里塞一句「【镜头结构】。」这种半截元指令（白占 token，
+    还会诱导模型把中文标签画进画面）。
+    """
     bits = []
     size = SIZE_ZH.get(str(shot.get("shot_size") or "").upper())
     if size:
@@ -68,6 +73,8 @@ def structure_line(shot):
         bits.append("地点：%s" % loc)
     cam = str(shot.get("camera") or "").strip()
     motion = MOTION_ZH.get(cam) or (cam and "The camera moves as: %s" % cam)
+    if not bits:
+        return ("", motion or "")
     return ("【镜头结构】" + "；".join(bits) + "。", motion or "")
 # 兼容旧测试/比对用的标识（不再进 prompt，避免中文元指令污染 H3）
 PACE_LINE = "语速：自然稍快，符合日常对话节奏，每句干脆利落，不拖腔拖调"

@@ -253,8 +253,8 @@ def audit_shots(project_id, shots, assets, episodes):
     except Exception:
         gc_names = set()
 
-    def add(rid, scope, msg, hits):
-        issues.append({"id": rid, "level": RULES[rid][2], "scope": scope,
+    def add(rid, scope, msg, hits, level=None):
+        issues.append({"id": rid, "level": level or RULES[rid][2], "scope": scope,
                        "msg": msg, "hits": hits})
 
     empty, dup, bad_loc, two_loc = [], [], [], []
@@ -390,7 +390,16 @@ def audit_shots(project_id, shots, assets, episodes):
     add("J-13", "shots", "音效字段写了画面内容（特写/镜头/表情），官方口径只允许物理声", sfx_visual)
     add("J-14", "shots", "音效字段为空，出片没有环境声", sfx_empty)
     add("J-15", "shots", "运镜缺失或无法映射到官方词表", cam_bad)
-    add("J-16", "shots", "环绕写成『环绕』，官方要求拆成 truck left + pan right", orbit)
+    # J-16 环绕：camera 字段是导演侧的中文枚举（UI 下拉在用），不该为迁就引擎改成英文。
+    # 结构层开启时 MOTION_ZH 已把「缓慢环绕」译成官方 truck left + pan right，
+    # 规范要求（进 prompt 的运镜句）已满足，这里降为 info 提示，不再算待修项。
+    orbit_mapped = bool(orbit) and all(compiler.MOTION_ZH.get(h["camera"]) for h in orbit)
+    if getattr(compiler.config, "PROMPT_STRUCT", False) and orbit_mapped:
+        add("J-16", "shots", "环绕字段保留中文枚举，结构层已按官方口径译成 "
+                              "truck left + pan right 进提示词（无需改 camera）",
+            orbit, level="info")
+    else:
+        add("J-16", "shots", "环绕写成『环绕』，官方要求拆成 truck left + pan right", orbit)
     return issues
 
 

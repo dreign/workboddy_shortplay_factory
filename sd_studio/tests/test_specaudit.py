@@ -173,6 +173,40 @@ class TestPromptStruct(unittest.TestCase):
         finally:
             config.PROMPT_STRUCT = old
 
+    def test_struct_default_on(self):
+        """按校对报告默认开启；仍可 SD_STUDIO_PROMPT_STRUCT=0 退回。"""
+        self.assertTrue(config.PROMPT_STRUCT)
+
+    def test_empty_struct_not_injected(self):
+        """三项全空的 shot 不该塞「【镜头结构】。」这种半截元指令。"""
+        line, motion = compiler.structure_line({"body": "只有正文"})
+        self.assertEqual(line, "")
+        self.assertEqual(motion, "")
+        p = compiler.build_prompt_text({"id": PID, "style_prefix": ""}, {"body": "只有正文"})
+        self.assertNotIn("【镜头结构】", p)
+
+    def test_j16_downgraded_when_struct_on(self):
+        """camera 保留中文枚举，结构层已译成官方运镜句时 J-16 只作 info。"""
+        pid = "prj_j16"
+        db.execute("INSERT INTO projects(id,name) VALUES(?,?)", (pid, "环绕测试"))
+        db.execute("INSERT INTO shots(id,project_id,code,seconds,body,shot_size,camera,"
+                   "episode_no,scene) VALUES(?,?,?,?,?,?,?,?,?)",
+                   ("sh_j16", pid, "E01_S01", 6, "清禾走过院子", "MS", "缓慢环绕", 1,
+                    "日｜外｜院子"))
+        old = config.PROMPT_STRUCT
+        try:
+            config.PROMPT_STRUCT = True
+            rules, _ = self._issues(pid)
+            self.assertEqual(rules["J-16"]["level"], "info")
+        finally:
+            config.PROMPT_STRUCT = old
+            db.execute("DELETE FROM shots WHERE project_id=?", (pid,))
+            db.execute("DELETE FROM projects WHERE id=?", (pid,))
+
+    def _issues(self, pid=None):
+        r = specaudit.audit(pid or PID)
+        return {x["id"]: x for x in r["rules"]}, r["counts"]
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
