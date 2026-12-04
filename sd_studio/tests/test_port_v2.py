@@ -70,6 +70,15 @@ class TestGroupcast(unittest.TestCase):
         self.assertTrue(lib[0]["no_image"])
         self.assertFalse(lib[0]["placeholder"])
 
+    def test_crowd_kind_survives_db_init(self):
+        """db.init() 的 kind 归一会把非三类资产改回 character，群演卡靠这条守住。"""
+        _proj()
+        groupcast.upsert(PID, "守城兵", look="灰布短打", count=0)
+        db.init()
+        row = db.one("SELECT kind FROM assets WHERE project_id=? AND name='守城兵'", (PID,))
+        self.assertEqual(row["kind"], "crowd")
+        self.assertEqual([c["name"] for c in groupcast.cards(PID)], ["守城兵"])
+
     def test_upsert_is_idempotent(self):
         groupcast.upsert(PID, "守卒", look="A")
         groupcast.upsert(PID, "守卒", look="B", aliases="甲士")

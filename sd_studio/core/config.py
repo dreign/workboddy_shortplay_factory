@@ -115,3 +115,9 @@ DEFAULT_STYLE = (
 
 for _d in (DATA, EXPORTS, COMFY_LOG_DIR):
     os.makedirs(_d, exist_ok=True)
+
+# 视频提示词结构层：把 shot_size / scene（地点·内外·时段）/ camera 编进 H3 提示词。
+# 规范 V1.3.1（02 §1/§2、05 §2.4）要求景别在开头、运镜写成句子、地点可解析；
+# 本系统旧模板只编 body+dialogue+soundscape，三项全缺。默认关闭以保护既有产物，
+# 开启后新渲染才会带上结构层：SD_STUDIO_PROMPT_STRUCT=1
+PROMPT_STRUCT = os.environ.get("SD_STUDIO_PROMPT_STRUCT", "0") == "1"

@@ -4102,7 +4102,7 @@ async function saveShotThen(kind) {
 
 /* ---------------- 启动 ---------------- */
 /* ---------------- 只读审计 + 群演卡（移植豆包第二轮）----------------
-   设计：默认折叠、点击才并发拉 4 个只读接口；结果缓存在 S.auditData，
+   设计：默认折叠、点击才并发拉 5 个只读接口；结果缓存在 S.auditData，
    renderWeb 重绘时同步回填，避免首屏高度变化把滚动条顶乱。
    所有接口只读（除群演卡 CRUD），不排队、不改镜头、不进出包闸门。 */
 
@@ -4124,10 +4124,11 @@ async function runAudit() {
   const pid = encodeURIComponent(S.pid);
   const call = (p) => api(`/api/projects/${pid}/${p}`).catch((e) => ({ error: e.message }));
   try {
-    const [refs, frames, gc, crop] = await Promise.all([
+    const [refs, frames, gc, crop, spec] = await Promise.all([
       call('refcheck'), call('badframe'), call('groupcast'), call('cropcontract'),
+      call('specaudit'),
     ]);
-    S.auditData = { refs, frames, gc, crop };
+    S.auditData = { refs, frames, gc, crop, spec };
     renderAudit(S.auditData);
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = '重新审计'; }
@@ -4138,7 +4139,7 @@ function renderAudit(d) {
   if (!d) return;
   const host = document.querySelector('#audit-body');
   if (!host) return;
-  const { refs, frames, gc, crop } = d;
+  const { refs, frames, gc, crop, spec } = d;
   const card = (title, stats, rows) => `<div class="auditcard"><h5>${title}</h5>
     <div class="audstat">${stats}</div><div class="audlist">${rows}</div></div>`;
 
@@ -4179,7 +4180,17 @@ function renderAudit(d) {
      <span>共 <b>${crop && crop.shots || 0}</b> 镜</span>`,
     crop && crop.error ? `<div class="row" style="color:#ff9a9a">${esc(crop.error)}</div>` : cropRows);
 
-  host.innerHTML = `<div class="auditgrid">${refCard}${frameCard}${cropCard}</div>`;
+  const sc = (spec && spec.counts) || {};
+  const specRows = _audRows(
+    (spec.rules || []).map((x) => ({ c: x.id, w: `${x.name} ×${x.count}` })),
+    (x) => `<div class="row"><code>${esc(x.c)}</code> <span class="why">${esc(x.w)}</span></div>`);
+  const specCard = card('规范校对 V1.3.1',
+    `<span>block <b style="color:#ff9a9a">${sc.block || 0}</b></span>
+     <span>warn <b style="color:#ffc663">${sc.warn || 0}</b></span>
+     <span>info <b>${sc.info || 0}</b></span>`,
+    spec && spec.error ? `<div class="row" style="color:#ff9a9a">${esc(spec.error)}</div>` : specRows);
+
+  host.innerHTML = `<div class="auditgrid">${refCard}${frameCard}${cropCard}${specCard}</div>`;
   renderGc(gc);
 }
 

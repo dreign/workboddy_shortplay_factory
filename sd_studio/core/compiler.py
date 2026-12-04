@@ -39,6 +39,36 @@ def patchmap():
 # 画面无字约束：H3 把整段 prompt 一起编码，任何"画外说明"都会变成画面文字。
 # 用一句正向的画面描述压住字幕/水印，而不是堆"禁止项"（6 步下禁止项几乎无效）。
 CLEAN_FRAME_LINE = "画面干净通透，画面内不出现任何可读文字、字幕、水印与名条"
+
+# 规范 V1.3.1：景别必须在开头、运镜要写成「类型+幅度+速度」的句子、地点要能解析
+# （02 §1/§2，05 §2.4）。旧模板三项都没编进 H3 提示词，这里补齐，默认关闭。
+SIZE_ZH = {"ECU": "大特写", "BCU": "大特写", "CU": "特写", "MCU": "中近景",
+           "MS": "中景", "FS": "全景", "WS": "全景", "LS": "全景"}
+MOTION_ZH = {
+    "固定机位": "Static Shot，机位固定不动，只有主体自身动作",
+    "缓慢推镜": "The camera pushes in with small amplitude at slow speed",
+    "缓慢拉远": "The camera pulls out with small amplitude at slow speed",
+    "手持跟随": "The camera follows the subject with small amplitude at slow speed, "
+                "slight handheld drift",
+    "缓慢环绕": "The camera trucks left while panning right with small amplitude at "
+                "slow speed, circling the subject",   # 官方口径：环绕=truck+pan，不写「环绕」
+    "摇镜": "The camera pans with large amplitude at slow speed",
+    "俯拍": "The camera tilts down with small amplitude at slow speed",
+}
+
+
+def structure_line(shot):
+    """景别 + 地点 + 运镜：编成一句可被模型直接执行的结构说明。"""
+    bits = []
+    size = SIZE_ZH.get(str(shot.get("shot_size") or "").upper())
+    if size:
+        bits.append("景别：%s" % size)
+    loc = str(shot.get("scene") or "").strip()
+    if loc:
+        bits.append("地点：%s" % loc)
+    cam = str(shot.get("camera") or "").strip()
+    motion = MOTION_ZH.get(cam) or (cam and "The camera moves as: %s" % cam)
+    return ("【镜头结构】" + "；".join(bits) + "。", motion or "")
 # 兼容旧测试/比对用的标识（不再进 prompt，避免中文元指令污染 H3）
 PACE_LINE = "语速：自然稍快，符合日常对话节奏，每句干脆利落，不拖腔拖调"
 
@@ -167,6 +197,12 @@ def build_prompt_text(project, shot, with_scene=False):
     lines.append(lock)
     # 画面无字约束（正向描述，压住字幕/水印；不堆禁止项）
     lines.append(CLEAN_FRAME_LINE)
+    if config.PROMPT_STRUCT:
+        struct, motion = structure_line(shot)
+        if struct:
+            lines.append(struct)
+        if motion:
+            lines.append(motion)
     # 造型/打光（Toonflow 机位与重打光模板）；未配置时为空，不扰动既有提示词
     framing = lookdev.prefix_en(project.get("id"))
     if framing:

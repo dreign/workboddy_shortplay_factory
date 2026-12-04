@@ -15,8 +15,8 @@ from . import (  # noqa: E402
     assetimage, autocheck, badframe, binder, comfy, comfy_launch, compiler, config,
     cropcontract, db, continuity, dub, era_lock, exporter, firstframe, gate, gpulock,
     groupcast, guide, lookdev, media, native_audio, pacing, promptlint, qa, queueview,
-    refcheck, review, scriptcheck, shotduration, storyboard, supervisor, tree, tts,
-    voice, worker,
+    refcheck, review, scriptcheck, shotduration, specaudit, storyboard, supervisor,
+    tree, tts, voice, worker,
 )
 
 
@@ -307,6 +307,12 @@ class RouteMixin:
             if not db.one("SELECT id FROM projects WHERE id=?", (pid,)):
                 return self._err(404, "项目不存在")
             return self._json(200, groupcast.audit(pid))
+        if path.startswith("/api/projects/") and path.endswith("/specaudit"):
+            pid = path.strip("/").split("/")[2]
+            try:
+                return self._json(200, specaudit.audit(pid))
+            except ValueError as e:
+                return self._err(404, e)
         if path.startswith("/api/projects/") and path.endswith("/cropcontract"):
             pid = path.strip("/").split("/")[2]
             try:

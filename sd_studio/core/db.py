@@ -185,7 +185,10 @@ def init():
         c.execute("UPDATE assets SET kind=role WHERE kind IS NULL")
         for role, kind in ROLE_KIND.items():
             c.execute("UPDATE assets SET kind=? WHERE kind=? OR kind IS NULL", (kind, role))
-        c.execute("UPDATE assets SET kind='character' WHERE kind NOT IN ('character','scene','prop')")
+        # kind 归一：crowd（群演卡，文字资产）必须保留，否则每次启动都会被改回
+        # character，群演卡静默失效（refcheck.crowd_gaps 复现为「没建卡」）
+        c.execute("UPDATE assets SET kind='character' WHERE kind IS NOT NULL "
+                  "AND kind NOT IN ('character','scene','prop','crowd')")
         _backfill_episodes(c)
         c.execute(
             "INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)",
